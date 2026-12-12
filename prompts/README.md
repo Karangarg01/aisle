@@ -1,14 +1,14 @@
-# AI Development Notes
+# AI development notes
 
-This directory documents the use of AI tools during the development of Aisle.
+These files illustrate development tasks using the project's history. They are practice conversations and should not be treated as original session exports.
 
-| File | Tool | Coverage |
-| --- | --- | --- |
-| [ChatGPT.txt](ChatGPT.txt) | ChatGPT | Walkthrough of architecture, implementation, testing and debugging. |
-| [ClaudeCode.txt](ClaudeCode.txt) | Claude Code | Walkthrough of code review, backend refactoring, session revocation and frontend testing. |
+| File | Topics |
+| --- | --- |
+| [ChatGPT.txt](ChatGPT.txt) | Architecture, booking logic, tests and debugging |
+| [ClaudeCode.txt](ClaudeCode.txt) | Code review, refactoring, session revocation and frontend tests |
 
-## Related documentation
+## Session records
 
-- [Engineering decisions](../docs/decisions.md)
-- [Test report](../docs/tests.txt)
-- [Project README](../README.md)
+The complete session records required by the assessment are missing from this directory.
+
+[Engineering decisions](../docs/decisions.md) · [Test report](../docs/tests.txt) · [Project README](../README.md)
