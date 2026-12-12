@@ -3,7 +3,7 @@
 A Delhi event guide for finding shows, booking tickets and managing cancellations. Organisers can publish events, edit listings and release extra seats.
 
 **React · Tailwind CSS · FastAPI · SQLite**  
-[Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
+**[Live demo](https://aisle-0sll.onrender.com)** · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
 
 ![Aisle on desktop showing six events in Delhi with dates, venues, prices and remaining seats](docs/discover.png)
 
@@ -44,7 +44,9 @@ The seed script creates six fictional listings dated relative to the day you run
 
 The repository includes a [Dockerfile](Dockerfile) and a [Render blueprint](render.yaml). In Render, choose **New → Blueprint**, select this repository and apply. The container builds the React client, seeds the demo on first start and serves everything from one process.
 
-On Render's free plan the disk is not persistent, so the demo resets to the seeded events whenever the service restarts. The organiser login below is public demo data. Moving to a managed PostgreSQL database would make bookings survive restarts.
+The [live demo](https://aisle-0sll.onrender.com) runs this setup. Register any email to try booking as a buyer. Organiser access on the live site uses separate credentials, configured privately in Render and shared with evaluators alongside the submission. The organiser login in this README works only for local runs.
+
+On Render's free plan the disk is not persistent, so the demo resets to the seeded events whenever the service restarts. The first request after a quiet period can take up to a minute while the service wakes. Moving to a managed PostgreSQL database would make bookings survive restarts.
 
 ## Try the last seat
 
@@ -53,7 +55,7 @@ On Render's free plan the disk is not persistent, so the demo resets to the seed
 3. Open **My bookings** and cancel. Return to **Explore** to see the seat available again.
 4. Sign out and sign in as the local organiser with `admin@example.org` and `local-demo-only`. Add seats to **Sound Check**, which starts sold out.
 
-These credentials are public and intended only for the local demo.
+These credentials are public and work only for a local run. The live demo uses private organiser credentials.
 
 [View the ticket confirmation](docs/ticket.png) · [View organiser controls on mobile](docs/mobile.png)
 
