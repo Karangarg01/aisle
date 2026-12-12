@@ -1,4 +1,4 @@
-export async function request(path, method = "GET", body, signal) {
+export async function request(path, method = "GET", body, signal, idempotencyKey) {
   const session = JSON.parse(sessionStorage.getItem("session"));
   const response = await fetch("/api/" + path, {
     method,
@@ -6,6 +6,7 @@ export async function request(path, method = "GET", body, signal) {
     signal,
     headers: {
       "Content-Type": "application/json",
+      ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
       ...(session && { Authorization: "Bearer " + session.token }),
     },
   });
