@@ -12,7 +12,8 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py auth.py events.py bookings.py database.py clock.py seed.py start.sh ./
+COPY backend ./backend
+COPY start.sh ./
 COPY --from=client /app/dist ./dist
 ENV AISLE_DB=/app/data/aisle.db
 CMD ["sh", "start.sh"]

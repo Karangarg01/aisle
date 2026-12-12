@@ -6,10 +6,7 @@ from contextlib import closing
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-import auth
-import bookings
-import database
-import events
+from backend import auth, bookings, database, events
 
 
 def create_app(path=None):

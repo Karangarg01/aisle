@@ -1,34 +1,35 @@
 ## API tests (python -m unittest -v)
-test_login_after_restart (test_api.API.test_login_after_restart) ... ok
-test_logout_revokes_token (test_api.API.test_logout_revokes_token) ... ok
-test_role_cannot_be_supplied (test_api.API.test_role_cannot_be_supplied) ... ok
-test_cancel_race (test_api.Shows.test_cancel_race) ... ok
-test_codes_and_edit (test_api.Shows.test_codes_and_edit) ... ok
-test_filters (test_api.Shows.test_filters) ... ok
-test_invalid_quantity (test_api.Shows.test_invalid_quantity) ... ok
-test_invalid_seats_and_prices (test_api.Shows.test_invalid_seats_and_prices) ... ok
-test_permissions (test_api.Shows.test_permissions) ... ok
-test_race (test_api.Shows.test_race) ... ok
-test_receipt_and_return (test_api.Shows.test_receipt_and_return) ... ok
-test_stale_admin_and_missing_records (test_api.Shows.test_stale_admin_and_missing_records) ... ok
-test_started (test_api.Shows.test_started) ... ok
+test_login_after_restart (tests.test_api.API.test_login_after_restart) ... ok
+test_logout_revokes_token (tests.test_api.API.test_logout_revokes_token) ... ok
+test_role_cannot_be_supplied (tests.test_api.API.test_role_cannot_be_supplied) ... ok
+test_cancel_race (tests.test_api.Shows.test_cancel_race) ... ok
+test_codes_and_edit (tests.test_api.Shows.test_codes_and_edit) ... ok
+test_filters (tests.test_api.Shows.test_filters) ... ok
+test_invalid_quantity (tests.test_api.Shows.test_invalid_quantity) ... ok
+test_invalid_seats_and_prices (tests.test_api.Shows.test_invalid_seats_and_prices) ... ok
+test_permissions (tests.test_api.Shows.test_permissions) ... ok
+test_race (tests.test_api.Shows.test_race) ... ok
+test_receipt_and_return (tests.test_api.Shows.test_receipt_and_return) ... ok
+test_stale_admin_and_missing_records (tests.test_api.Shows.test_stale_admin_and_missing_records) ... ok
+test_started (tests.test_api.Shows.test_started) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 1.588s
+Ran 13 tests in 1.532s
 
 OK
 
 ## Backend coverage
-Name          Stmts   Miss  Cover   Missing
--------------------------------------------
-auth.py          57      0   100%
-bookings.py      47      0   100%
-clock.py          2      0   100%
-database.py       7      0   100%
-events.py        80      0   100%
-main.py          23      0   100%
--------------------------------------------
-TOTAL           216      0   100%
+Name                  Stmts   Miss  Cover   Missing
+---------------------------------------------------
+backend/__init__.py       0      0   100%
+backend/auth.py          57      0   100%
+backend/bookings.py      47      0   100%
+backend/clock.py          2      0   100%
+backend/database.py       7      0   100%
+backend/events.py        80      0   100%
+backend/main.py          20      0   100%
+---------------------------------------------------
+TOTAL                   213      0   100%
 
 ## Frontend tests (npm test)
  ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping
@@ -45,5 +46,5 @@ TOTAL           216      0   100%
  Test Files  2 passed (2)
       Tests  11 passed (11)
 
-## Browser walkthrough (python smoke.py)
+## Browser walkthrough (python tests/smoke.py)
 PASS: registration, discovery, booking, sold out, cancellation, login, admin CRUD, seat addition, mobile layout

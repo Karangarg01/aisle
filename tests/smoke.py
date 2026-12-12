@@ -92,13 +92,13 @@ def exercise(browser):
 
 with tempfile.TemporaryDirectory() as tmp:
     env = dict(os.environ, AISLE_DB=tmp + "/test.db")
-    subprocess.run([sys.executable, "seed.py"], env=env, check=True)
+    subprocess.run([sys.executable, "-m", "backend.seed"], env=env, check=True)
     server = subprocess.Popen(
         [
             sys.executable,
             "-m",
             "uvicorn",
-            "main:create_app",
+            "backend.main:create_app",
             "--factory",
             "--port",
             "8765",

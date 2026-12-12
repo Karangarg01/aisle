@@ -11,7 +11,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-import clock
+from backend import clock
 
 IST = timezone(timedelta(hours=5, minutes=30))
 

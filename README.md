@@ -17,18 +17,28 @@ source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 npm ci
 npm run build
-python seed.py
+python -m backend.seed
 ```
 
 Start the app from the activated environment.
 
 ```sh
-python -m uvicorn main:create_app --factory
+python -m uvicorn backend.main:create_app --factory
 ```
 
 Open [Aisle](http://127.0.0.1:8000) or the [interactive API reference](http://127.0.0.1:8000/docs). FastAPI serves the compiled React app. For live frontend updates, keep the API running and use `npm run dev` in a second terminal.
 
 The seed script creates six fictional listings dated relative to the day you run it. It refuses to overwrite an existing database. To start another demo, run `export AISLE_DB=second-demo.db` before seeding and starting the server.
+
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| [backend/](backend/) | FastAPI app: `auth`, `events`, `bookings`, `database` and the demo `seed` |
+| [src/](src/) | React client and its Vitest tests |
+| [tests/](tests/) | API tests and the Playwright browser walkthrough |
+| [docs/](docs/) | Design decisions, test report and screenshots |
+| [prompts/](prompts/) | Unedited AI chat history |
 
 ## Deploy
 
@@ -49,7 +59,7 @@ These credentials are public and intended only for the local demo.
 
 ## How a booking works
 
-A seat count can change between opening a booking form and submitting it. The [booking handler](bookings.py) checks inventory again after acquiring SQLite’s write lock.
+A seat count can change between opening a booking form and submitting it. The [booking handler](backend/bookings.py) checks inventory again after acquiring SQLite’s write lock.
 
 | Request | Decision inside the transaction | Result |
 | --- | --- | --- |
@@ -69,17 +79,17 @@ SQLite serializes writes across events. That keeps the local demo simple, but a 
 
 ## Verification
 
-The [recorded run](docs/tests.txt) passed **13 API tests**, **11 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 216 of 216 across the Python modules. The frontend tests cover the booking button rules, the API client and IST formatting.
+The [recorded run](docs/tests.txt) passed **13 API tests**, **11 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 213 of 213 across `backend/`, excluding the demo seed script. The frontend tests cover the booking button rules, the API client and IST formatting.
 
 ```sh
-python -m coverage run --source=main,auth,events,bookings,database,clock -m unittest -v
+python -m coverage run --source=backend --omit=backend/seed.py -m unittest -v
 python -m coverage report -m
 npm test
 python -m playwright install chromium
-python smoke.py
+python tests/smoke.py
 ```
 
-The [browser test](smoke.py) starts a temporary database and server on port 8765. It exercises registration, booking, cancellation, organiser actions and a 390 px mobile layout. Set `CHROMIUM_PATH` to use an installed browser, or run `python smoke.py --capture` to refresh the screenshots.
+The [browser test](tests/smoke.py) starts a temporary database and server on port 8765. It exercises registration, booking, cancellation, organiser actions and a 390 px mobile layout. Set `CHROMIUM_PATH` to use an installed browser, or run `python tests/smoke.py --capture` to refresh the screenshots.
 
 ## My AI Usage
 

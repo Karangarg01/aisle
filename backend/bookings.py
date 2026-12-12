@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-import clock
-from events import get_event_or_404, serialize_event
+from backend import clock
+from backend.events import get_event_or_404, serialize_event
 
 
 class BookingRequest(BaseModel):

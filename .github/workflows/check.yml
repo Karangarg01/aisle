@@ -19,6 +19,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: python -m coverage run --source=main,auth,events,bookings,database,clock -m unittest -v
+      - run: python -m coverage run --source=backend --omit=backend/seed.py -m unittest -v
       - run: python -m coverage report -m
-      - run: python smoke.py
+      - run: python tests/smoke.py

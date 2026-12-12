@@ -3,7 +3,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
-from main import create_app
+from backend.main import create_app
 
 credentials = dict(email="fan@example.org", password="passphrase")
 
@@ -184,7 +184,7 @@ class Shows(Fixture):
         receipt = self.book(1).json()
         from unittest.mock import patch
 
-        with patch("clock.now", return_value=4200000000):
+        with patch("backend.clock.now", return_value=4200000000):
             self.assertEqual(self.api.get(events).json(), [])
             self.assertEqual(self.book(1).status_code, 409)
             self.assertEqual(
