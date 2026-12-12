@@ -282,5 +282,3 @@ test paths. Use the current README commands to reproduce those checks.
 The walkthrough covers one purchase and cancellation, organiser edits
 and a 390-pixel layout check. It does not measure sustained load or
 exercise every phone and browser combination.
-
-End of reconstructed development walkthrough.
