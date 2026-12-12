@@ -135,4 +135,4 @@ refactoring. The tests gave me a way to verify the changes.
 ### Development Notes
 
 - [ChatGPT](prompts/ChatGPT.txt)
-- [Claude Code](prompts/ClaudeCode.jsonl)
+- [Claude Code](prompts/ClaudeCode.txt)
