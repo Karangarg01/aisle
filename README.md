@@ -5,7 +5,7 @@
 A Delhi event guide for finding shows, booking tickets and managing cancellations. Organisers can publish events, edit listings and release extra seats.
 
 **React · Tailwind CSS · FastAPI · SQLite**  
-**[Live demo](https://aisle-0sll.onrender.com)** · [API reference](https://aisle-0sll.onrender.com/docs) · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
+**[Live demo](https://aisle-0sll.onrender.com)** · [API reference](https://aisle-0sll.onrender.com/docs) · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI development notes](prompts/)
 
 > **Demo only.** The live site uses SQLite on Render’s temporary filesystem. A restart or redeploy can erase accounts, bookings and event edits. Use a test email and a unique password. For a persistent deployment, move the database to durable storage.
 
@@ -54,7 +54,7 @@ The seed script creates six fictional listings dated relative to the day you run
 | [src/](src/) | React client and its Vitest tests |
 | [tests/](tests/) | API tests and the Playwright browser walkthrough |
 | [docs/](docs/) | Design decisions, test report and screenshots |
-| [prompts/](prompts/) | Unedited AI chat history |
+| [prompts/](prompts/) | Practice conversations and their scope |
 
 ## Deployment
 
@@ -143,7 +143,9 @@ the underlying behaviour made the biggest difference.
 AI helped me iterate faster, particularly during debugging and
 refactoring. The tests gave me a way to verify the changes.
 
-### Development Notes
+### Conversation records
+
+The two files below are practice walkthroughs. They do not provide the complete session history required by the assessment. See the [file descriptions](prompts/README.md).
 
 - [ChatGPT](prompts/ChatGPT.txt)
 - [Claude Code](prompts/ClaudeCode.txt)
