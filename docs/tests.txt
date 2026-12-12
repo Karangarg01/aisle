@@ -1,0 +1,24 @@
+test_login_after_restart (test_api.API.test_login_after_restart) ... ok
+test_role_cannot_be_supplied (test_api.API.test_role_cannot_be_supplied) ... ok
+test_cancel_race (test_api.Shows.test_cancel_race) ... ok
+test_codes_and_edit (test_api.Shows.test_codes_and_edit) ... ok
+test_filters (test_api.Shows.test_filters) ... ok
+test_invalid_quantity (test_api.Shows.test_invalid_quantity) ... ok
+test_invalid_seats_and_prices (test_api.Shows.test_invalid_seats_and_prices) ... ok
+test_permissions (test_api.Shows.test_permissions) ... ok
+test_race (test_api.Shows.test_race) ... ok
+test_receipt_and_return (test_api.Shows.test_receipt_and_return) ... ok
+test_stale_admin_and_missing_records (test_api.Shows.test_stale_admin_and_missing_records) ... ok
+test_started (test_api.Shows.test_started) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.586s
+
+OK
+Name        Stmts   Miss  Cover   Missing
+-----------------------------------------
+events.py     121      0   100%
+main.py        69      0   100%
+-----------------------------------------
+TOTAL         190      0   100%
+PASS: registration, discovery, booking, sold out, cancellation, login, admin CRUD, seat addition, mobile layout

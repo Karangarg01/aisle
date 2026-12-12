@@ -139,7 +139,8 @@ function Card({ item, admin, open, now }) {
           {item.event ? (
             <>
               <b>
-                {item.tickets} × ticket · {money(item.total)}
+                {item.tickets} {item.tickets === 1 ? "ticket" : "tickets"} ·{" "}
+                {money(item.total)}
               </b>
               {item.status === "cancelled" ? (
                 <span>Cancelled</span>
@@ -213,7 +214,9 @@ function App({ session }) {
       undefined,
       controller.signal,
     )
-      .then(setItems)
+      .then((rows) => {
+        if (!controller.signal.aborted) setItems(rows);
+      })
       .catch((err) => {
         if (!controller.signal.aborted) setError(err.message);
       });

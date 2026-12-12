@@ -120,7 +120,8 @@ export default function Actions({ action, item, close, reload }) {
               AISLE / {event.code} · #{ticket.id}
             </b>
             <p>
-              {ticket.tickets} ticket(s) · {money(ticket.total)}
+              {ticket.tickets} {ticket.tickets === 1 ? "ticket" : "tickets"} ·{" "}
+              {money(ticket.total)}
             </p>
             <small>Saved in My bookings</small>
           </div>

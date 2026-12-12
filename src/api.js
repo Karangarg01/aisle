@@ -13,7 +13,7 @@ export async function request(path, method = "GET", body, signal) {
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401 && session) {
-      sessionStorage.clear();
+      sessionStorage.removeItem("session");
       location.reload();
     }
     const detail = data.detail;
