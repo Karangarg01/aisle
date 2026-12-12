@@ -1,29 +1,22 @@
+"""Event catalogue: listing and search for signed-in users, management for admins.
+
+Prices are stored as integer paise to avoid floating-point rounding. Start times
+are stored as UNIX timestamps; date filters are interpreted in Indian Standard Time.
+"""
+
 import sqlite3
-import time
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from fastapi import Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-now = time.time
+import clock
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
-class Order(BaseModel):
-    tickets: int = Field(strict=True, gt=0, le=10000000)
-
-
-schema = """
-CREATE TABLE IF NOT EXISTS events(
- id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE COLLATE NOCASE,
- name TEXT,venue TEXT,category TEXT,starts REAL,paise INTEGER,seats INTEGER CHECK(seats>=0));
-CREATE TABLE IF NOT EXISTS bookings(
- id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users,event_id INTEGER REFERENCES events,
- tickets INTEGER,total INTEGER,created REAL,status TEXT DEFAULT 'confirmed');
-"""
-
-
-class Event(BaseModel):
+class EventDetails(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     code: str = Field(pattern="^[a-zA-Z0-9_-]{1,24}$")
     name: str = Field(min_length=1, max_length=120)
@@ -33,7 +26,8 @@ class Event(BaseModel):
     price: Decimal = Field(ge=0, max_digits=9, decimal_places=2)
     seats: int = Field(strict=True, ge=0, le=1000000)
 
-    def values(self):
+    def to_row(self):
+        """Column values in schema order, with the code upper-cased and price in paise."""
         return (
             self.code.upper(),
             self.name,
@@ -45,48 +39,59 @@ class Event(BaseModel):
         )
 
 
-class Extra(BaseModel):
+class SeatIncrease(BaseModel):
     seats: int = Field(strict=True, gt=0, le=1000000)
 
 
-def show(row):
-    data = dict(row)
-    data["price"] = data.pop("paise") / 100
-    data["starts"] = datetime.fromtimestamp(data["starts"], timezone.utc)
-    return data
+def serialize_event(row):
+    event = dict(row)
+    event["price"] = event.pop("paise") / 100
+    event["starts"] = datetime.fromtimestamp(event["starts"], timezone.utc)
+    return event
 
 
-def find(db, id):
-    row = db.execute("SELECT * FROM events WHERE id=?", (id,)).fetchone()
-    if not row:
+def get_event_or_404(db, event_id):
+    event = db.execute("SELECT * FROM events WHERE id=?", (event_id,)).fetchone()
+    if not event:
         raise HTTPException(404, "Event not found")
-    return row
+    return event
 
 
-def write(db, sql, args):
+def save_event(db, sql, args):
+    """Run an insert or update, reporting a duplicate event code as a conflict."""
     try:
         return db.execute(sql, args)
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Event code already in use")
 
 
-def routes(app, connection, user, admin):
-    path = "/api/events"
-    staff = [Depends(admin)]
+def matches_filters(row, start, end, minimum, maximum):
+    day = datetime.fromtimestamp(row["starts"], IST).date()
+    if (start and day < start) or (end and day > end):
+        return False
+    if minimum is not None and row["paise"] < minimum * 100:
+        return False
+    return maximum is None or row["paise"] <= maximum * 100
 
-    @app.post(path, status_code=201, dependencies=staff)
-    def create(data: Event, db=Depends(connection)):
+
+def router(connection, current_user, require_admin):
+    api = APIRouter(prefix="/api/events")
+    admin_only = [Depends(require_admin)]
+
+    @api.post("", status_code=201, dependencies=admin_only)
+    def create_event(data: EventDetails, db=Depends(connection)):
         with db:
-            id = write(
+            event_id = save_event(
                 db,
-                "INSERT INTO events(code,name,venue,category,starts,paise,seats) VALUES(?,?,?,?,?,?,?)",
-                data.values(),
+                "INSERT INTO events(code,name,venue,category,starts,paise,seats)"
+                " VALUES(?,?,?,?,?,?,?)",
+                data.to_row(),
             ).lastrowid
-            return show(find(db, id))
+            return serialize_event(get_event_or_404(db, event_id))
 
-    @app.get(path, dependencies=[Depends(user)])
-    @app.get(path + "/search", dependencies=[Depends(user)])
-    def search(
+    @api.get("", dependencies=[Depends(current_user)])
+    @api.get("/search", dependencies=[Depends(current_user)])
+    def search_events(
         name: str = "",
         venue: str = "",
         category: str = "",
@@ -96,116 +101,56 @@ def routes(app, connection, user, admin):
         maximum: Decimal | None = None,
         db=Depends(connection),
     ):
-        zone = timezone(timedelta(hours=5, minutes=30))
+        """Upcoming events. Name and venue match partially, category exactly,
+        and date and price ranges include both ends."""
         rows = db.execute(
             """SELECT * FROM events WHERE starts>? AND instr(lower(name),lower(?))
   AND instr(lower(venue),lower(?)) AND (?='' OR category=? COLLATE NOCASE)
   ORDER BY starts,id""",
-            (now(), name, venue, category, category),
+            (clock.now(), name, venue, category, category),
         )
-        result = []
-        for row in rows:
-            day = datetime.fromtimestamp(row["starts"], zone).date()
-            if (start and day < start) or (end and day > end):
-                continue
-            if minimum is not None and row["paise"] < minimum * 100:
-                continue
-            if maximum is not None and row["paise"] > maximum * 100:
-                continue
-            result.append(show(row))
-        return result
+        return [
+            serialize_event(row)
+            for row in rows
+            if matches_filters(row, start, end, minimum, maximum)
+        ]
 
-    @app.put(path + "/{id}", dependencies=staff)
-    def update(id: int, data: Event, db=Depends(connection)):
+    @api.put("/{event_id}", dependencies=admin_only)
+    def update_event(event_id: int, data: EventDetails, db=Depends(connection)):
         with db:
             db.execute("BEGIN IMMEDIATE")
-            old = find(db, id)
-            if (
-                db.execute("SELECT 1 FROM bookings WHERE event_id=?", (id,)).fetchone()
-                and old["seats"] != data.seats
-            ):
+            current = get_event_or_404(db, event_id)
+            has_bookings = db.execute(
+                "SELECT 1 FROM bookings WHERE event_id=?", (event_id,)
+            ).fetchone()
+            # Once tickets are sold, the stored count may have moved since the admin
+            # opened the form. Overwriting it could resell or lose seats.
+            if has_bookings and current["seats"] != data.seats:
                 raise HTTPException(409, "Inventory changed. Refresh or use Add seats.")
-            write(
+            save_event(
                 db,
-                "UPDATE events SET code=?,name=?,venue=?,category=?,starts=?,paise=?,seats=? WHERE id=?",
-                (*data.values(), id),
+                "UPDATE events SET code=?,name=?,venue=?,category=?,starts=?,paise=?,seats=?"
+                " WHERE id=?",
+                (*data.to_row(), event_id),
             )
-            return show(find(db, id))
+            return serialize_event(get_event_or_404(db, event_id))
 
-    @app.post(path + "/{id}/add-seats", dependencies=staff)
-    def add(id: int, data: Extra, db=Depends(connection)):
+    @api.post("/{event_id}/add-seats", dependencies=admin_only)
+    def add_seats(event_id: int, data: SeatIncrease, db=Depends(connection)):
         with db:
-            db.execute("UPDATE events SET seats=seats+? WHERE id=?", (data.seats, id))
-            return show(find(db, id))
+            db.execute(
+                "UPDATE events SET seats=seats+? WHERE id=?", (data.seats, event_id)
+            )
+            return serialize_event(get_event_or_404(db, event_id))
 
-    @app.delete(path + "/{id}", status_code=204, dependencies=staff)
-    def remove(id: int, db=Depends(connection)):
+    @api.delete("/{event_id}", status_code=204, dependencies=admin_only)
+    def delete_event(event_id: int, db=Depends(connection)):
         with db:
             try:
-                deleted = db.execute("DELETE FROM events WHERE id=?", (id,))
+                deleted = db.execute("DELETE FROM events WHERE id=?", (event_id,))
             except sqlite3.IntegrityError:
                 raise HTTPException(409, "This event has booking history")
             if not deleted.rowcount:
                 raise HTTPException(404, "Event not found")
 
-    def available(db, id):
-        row = find(db, id)
-        if row["starts"] <= now():
-            raise HTTPException(409, "This event has started")
-        return row
-
-    def receipt(row):
-        return dict(
-            id=row["id"],
-            event_id=row["event_id"],
-            tickets=row["tickets"],
-            total=row["total"] / 100,
-            created=datetime.fromtimestamp(row["created"], timezone.utc),
-            status=row["status"],
-        )
-
-    @app.post(path + "/{id}/book", status_code=201)
-    def book(id: int, data: Order, actor=Depends(user), db=Depends(connection)):
-        with db:
-            # Acquire the write lock before reading the remaining inventory.
-            db.execute("BEGIN IMMEDIATE")
-            event = available(db, id)
-            if data.tickets > event["seats"]:
-                raise HTTPException(409, "Not enough seats left")
-            db.execute("UPDATE events SET seats=seats-? WHERE id=?", (data.tickets, id))
-            key = db.execute(
-                "INSERT INTO bookings(user_id,event_id,tickets,total,created) VALUES(?,?,?,?,?)",
-                (actor["id"], id, data.tickets, event["paise"] * data.tickets, now()),
-            ).lastrowid
-            return receipt(
-                db.execute("SELECT * FROM bookings WHERE id=?", (key,)).fetchone()
-            )
-
-    @app.get("/api/bookings/me")
-    def mine(actor=Depends(user), db=Depends(connection)):
-        rows = db.execute(
-            "SELECT * FROM bookings WHERE user_id=? ORDER BY created DESC",
-            (actor["id"],),
-        )
-        return [
-            dict(receipt(row), event=show(find(db, row["event_id"]))) for row in rows
-        ]
-
-    @app.post("/api/bookings/{id}/cancel")
-    def cancel(id: int, actor=Depends(user), db=Depends(connection)):
-        with db:
-            db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
-            if not row:
-                raise HTTPException(404, "Booking not found")
-            if row["user_id"] != actor["id"]:
-                raise HTTPException(403, "Only the buyer can cancel")
-            if row["status"] != "confirmed":
-                raise HTTPException(409, "Already cancelled")
-            available(db, row["event_id"])
-            db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (id,))
-            db.execute(
-                "UPDATE events SET seats=seats+? WHERE id=?",
-                (row["tickets"], row["event_id"]),
-            )
-            return dict(receipt(row), status="cancelled")
+    return api

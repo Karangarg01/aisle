@@ -66,7 +66,7 @@ SQLite serializes writes across events. That keeps the local demo simple, but a 
 The [recorded run](docs/tests.txt) passed **12 API tests** and **one Chromium walkthrough**. Coverage reached 190 of 190 executable statements across `main.py` and `events.py`. This measures backend statement coverage only.
 
 ```sh
-python -m coverage run --source=main,events -m unittest -v
+python -m coverage run --source=main,auth,events,bookings,database,clock -m unittest -v
 python -m coverage report -m
 python -m playwright install chromium
 python smoke.py

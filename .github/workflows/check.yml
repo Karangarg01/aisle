@@ -18,6 +18,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: npm ci
       - run: npm run build
-      - run: python -m coverage run --source=main,events -m unittest -v
+      - run: python -m coverage run --source=main,auth,events,bookings,database,clock -m unittest -v
       - run: python -m coverage report -m
       - run: python smoke.py
