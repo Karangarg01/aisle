@@ -4,7 +4,9 @@ test_login_after_restart (tests.test_api.API.test_login_after_restart) ... ok
 test_logout_revokes_token (tests.test_api.API.test_logout_revokes_token) ... ok
 test_role_cannot_be_supplied (tests.test_api.API.test_role_cannot_be_supplied) ... ok
 test_cancel_race (tests.test_api.Shows.test_cancel_race) ... ok
+test_capacity_reserves_room_for_cancellations (tests.test_api.Shows.test_capacity_reserves_room_for_cancellations) ... ok
 test_codes_and_edit (tests.test_api.Shows.test_codes_and_edit) ... ok
+test_concurrent_additions_respect_capacity (tests.test_api.Shows.test_concurrent_additions_respect_capacity) ... ok
 test_concurrent_retry_and_changed_payload (tests.test_api.Shows.test_concurrent_retry_and_changed_payload) ... ok
 test_failed_receipt_rolls_back_inventory (tests.test_api.Shows.test_failed_receipt_rolls_back_inventory) ... ok
 test_filters (tests.test_api.Shows.test_filters) ... ok
@@ -20,7 +22,7 @@ test_started (tests.test_api.Shows.test_started) ... ok
 test_unsold_event_cannot_lose_added_seats (tests.test_api.Shows.test_unsold_event_cannot_lose_added_seats) ... ok
 
 ----------------------------------------------------------------------
-Ran 18 tests in 2.779s
+Ran 20 tests in 3.016s
 
 OK
 Name                  Stmts   Miss  Cover   Missing
@@ -30,24 +32,24 @@ backend/auth.py          57      0   100%
 backend/bookings.py      60      0   100%
 backend/clock.py          2      0   100%
 backend/database.py       7      0   100%
-backend/events.py        80      0   100%
+backend/events.py        84      0   100%
 backend/main.py          20      0   100%
 ---------------------------------------------------
-TOTAL                   226      0   100%
+TOTAL                   230      0   100%
 
 Frontend tests
 
- ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping 14ms
+ ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping 13ms
  ✓ src/api.test.js > formatting > shows times in IST whatever the browser's time zone 5ms
  ✓ src/api.test.js > request > sends the stored bearer token 1ms
- ✓ src/api.test.js > request > turns API validation errors into one readable message 2ms
- ✓ src/api.test.js > request > returns nothing for an empty 204 response 0ms
+ ✓ src/api.test.js > request > turns API validation errors into one readable message 10ms
+ ✓ src/api.test.js > request > returns nothing for an empty 204 response 15ms
  ✓ src/api.test.js > sends a retry key only for the specified request 0ms
- ✓ src/Card.test.jsx > event card > lets a buyer book an upcoming event with seats left 96ms
- ✓ src/Card.test.jsx > event card > disables booking when the event is sold out 8ms
- ✓ src/Card.test.jsx > event card > disables booking once the event has started 9ms
- ✓ src/Card.test.jsx > event card > shows organiser actions only to admins 15ms
- ✓ src/Card.test.jsx > booking card > offers cancellation before the event starts 7ms
+ ✓ src/Card.test.jsx > event card > lets a buyer book an upcoming event with seats left 148ms
+ ✓ src/Card.test.jsx > event card > disables booking when the event is sold out 7ms
+ ✓ src/Card.test.jsx > event card > disables booking once the event has started 6ms
+ ✓ src/Card.test.jsx > event card > shows organiser actions only to admins 14ms
+ ✓ src/Card.test.jsx > booking card > offers cancellation before the event starts 6ms
  ✓ src/Card.test.jsx > booking card > hides cancellation for cancelled or finished bookings 6ms
  Test Files  2 passed (2)
       Tests  12 passed (12)
