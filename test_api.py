@@ -43,6 +43,13 @@ class API(Fixture):
             409,
         )
 
+    def test_logout_revokes_token(self):
+        headers = self.account()
+        self.assertEqual(
+            self.api.post("/api/auth/logout", headers=headers).status_code, 204
+        )
+        self.assertEqual(self.api.get("/api/events", headers=headers).status_code, 401)
+
     def test_role_cannot_be_supplied(self):
         self.assertEqual(
             self.api.post(
