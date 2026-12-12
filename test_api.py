@@ -1,5 +1,8 @@
-import unittest, tempfile
+import tempfile
+import unittest
+
 from fastapi.testclient import TestClient
+
 from main import create_app
 
 credentials = dict(email="fan@example.org", password="passphrase")
@@ -183,3 +186,41 @@ class Shows(Fixture):
                 ).status_code,
                 409,
             )
+
+    def test_stale_admin_and_missing_records(self):
+        self.book(1)
+        self.assertEqual(self.api.put(self.url, json=event).status_code, 409)
+        self.assertEqual(self.seats(), 1)
+        self.assertEqual(self.api.delete(events + "/999").status_code, 404)
+        self.assertEqual(
+            self.api.post(events + "/999/book", json={"tickets": 1}).status_code, 404
+        )
+        self.assertEqual(self.api.post("/api/bookings/999/cancel").status_code, 404)
+
+    def test_invalid_seats_and_prices(self):
+        for seats in (0, True, -5, 2.2):
+            self.assertEqual(
+                self.api.post(
+                    self.url + "/add-seats", json={"seats": seats}
+                ).status_code,
+                422,
+            )
+        for price in (-1, "3.001"):
+            self.assertEqual(
+                self.api.put(self.url, json=dict(event, price=price)).status_code, 422
+            )
+        self.assertEqual(self.seats(), 2)
+
+    def test_cancel_race(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        booking = self.book(2).json()
+
+        def cancel(_):
+            return self.api.post(
+                f"/api/bookings/{booking['id']}/cancel", headers=self.fan
+            ).status_code
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(cancel, range(2))), [200, 409])
+        self.assertEqual(self.seats(), 2)

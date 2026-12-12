@@ -1,9 +1,12 @@
 """Local demo only. Never promote a pre-existing account."""
 
-import os, sqlite3
+import os
+import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+
 from fastapi.testclient import TestClient
+
 from main import create_app
 
 shows = [

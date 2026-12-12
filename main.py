@@ -1,10 +1,16 @@
-import events
-import hashlib, secrets, sqlite3, time, os
+import hashlib
+import os
+import secrets
+import sqlite3
+import time
 from contextlib import closing
-from fastapi import FastAPI, Depends, HTTPException
+
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPBearer
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+import events
 
 
 class Credentials(BaseModel):

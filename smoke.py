@@ -1,7 +1,12 @@
 """Exercise the built SPA against a disposable local database."""
 
-import os, subprocess, sys, tempfile, time
+import os
+import subprocess
+import sys
+import tempfile
+import time
 from pathlib import Path
+
 import httpx
 from playwright.sync_api import sync_playwright
 
