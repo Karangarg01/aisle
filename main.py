@@ -1,3 +1,4 @@
+import events
 import hashlib, secrets, sqlite3, time, os
 from contextlib import closing
 from fastapi import FastAPI, Depends, HTTPException
@@ -89,6 +90,9 @@ def create_app(path=None):
         with db:
             return session(db, email)
 
+    with closing(connect()) as db:
+        db.executescript(events.schema)
+    events.routes(app, connection, user, admin)
     if os.path.isdir("dist"):
         app.mount("/", StaticFiles(directory="dist", html=True))
     return app
