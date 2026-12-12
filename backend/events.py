@@ -123,9 +123,9 @@ def router(connection, current_user, require_admin):
             has_bookings = db.execute(
                 "SELECT 1 FROM bookings WHERE event_id=?", (event_id,)
             ).fetchone()
-            # Once tickets are sold, the stored count may have moved since the admin
-            # opened the form. Overwriting it could resell or lose seats.
-            if has_bookings and current["seats"] != data.seats:
+            # Compare inside the write lock even before the first sale.
+            # Inventory increases always go through the additive endpoint.
+            if current["seats"] != data.seats:
                 raise HTTPException(409, "Inventory changed. Refresh or use Add seats.")
             save_event(
                 db,
