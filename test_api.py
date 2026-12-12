@@ -130,36 +130,56 @@ class Shows(Fixture):
             maximum=10,
         ).items():
             self.assertEqual(self.api.get(search, params={key: value}).json(), [])
- def book(self,n):
-  return self.api.post(self.url+'/book',headers=self.fan,json={'tickets':n})
- def seats(self):return self.api.get(events).json()[0]['seats']
- def test_invalid_quantity(self):
-  for n in [0,-1,True,'2',1.5,None,3]:
-   self.assertIn(self.book(n).status_code,[409,422])
-   self.assertEqual(self.seats(),2)
- def test_race(self):
-  from concurrent.futures import ThreadPoolExecutor
-  with ThreadPoolExecutor(2) as pool:
-   self.assertEqual(sorted(r.status_code for r in pool.map(self.book,[2,2])),[201,409])
-  self.assertEqual(self.seats(),0)
- def test_receipt_and_return(self):
-  receipt=self.book(2).json()
-  self.assertEqual(self.seats(),0)
-  self.assertEqual(self.api.delete(self.url).status_code,409)
-  self.assertEqual(self.api.put(self.url,json=dict(event,price=99,seats=0)).status_code,200)
-  mine='/api/bookings/me'
-  self.assertEqual(self.api.get(mine).json(),[])
-  self.assertEqual(self.api.get(mine,headers=self.fan).json()[0]['total'],20.5)
-  cancel=f"/api/bookings/{receipt['id']}/cancel"
-  self.assertEqual(self.api.post(cancel).status_code,403)
-  self.assertEqual(self.seats(),0)
-  self.assertEqual(self.api.post(cancel,headers=self.fan).json()['status'],'cancelled')
-  self.assertEqual(self.api.post(cancel,headers=self.fan).status_code,409)
-  self.assertEqual(self.seats(),2)
- def test_started(self):
-  receipt=self.book(1).json()
-  from unittest.mock import patch
-  with patch('events.now',return_value=4200000000):
-   self.assertEqual(self.api.get(events).json(),[])
-   self.assertEqual(self.book(1).status_code,409)
-   self.assertEqual(self.api.post(f"/api/bookings/{receipt['id']}/cancel",headers=self.fan).status_code,409)
+
+    def book(self, n):
+        return self.api.post(self.url + "/book", headers=self.fan, json={"tickets": n})
+
+    def seats(self):
+        return self.api.get(events).json()[0]["seats"]
+
+    def test_invalid_quantity(self):
+        for n in [0, -1, True, "2", 1.5, None, 3]:
+            self.assertIn(self.book(n).status_code, [409, 422])
+            self.assertEqual(self.seats(), 2)
+
+    def test_race(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(
+                sorted(r.status_code for r in pool.map(self.book, [2, 2])), [201, 409]
+            )
+        self.assertEqual(self.seats(), 0)
+
+    def test_receipt_and_return(self):
+        receipt = self.book(2).json()
+        self.assertEqual(self.seats(), 0)
+        self.assertEqual(self.api.delete(self.url).status_code, 409)
+        self.assertEqual(
+            self.api.put(self.url, json=dict(event, price=99, seats=0)).status_code, 200
+        )
+        mine = "/api/bookings/me"
+        self.assertEqual(self.api.get(mine).json(), [])
+        self.assertEqual(self.api.get(mine, headers=self.fan).json()[0]["total"], 20.5)
+        cancel = f"/api/bookings/{receipt['id']}/cancel"
+        self.assertEqual(self.api.post(cancel).status_code, 403)
+        self.assertEqual(self.seats(), 0)
+        self.assertEqual(
+            self.api.post(cancel, headers=self.fan).json()["status"], "cancelled"
+        )
+        self.assertEqual(self.api.post(cancel, headers=self.fan).status_code, 409)
+        self.assertEqual(self.seats(), 2)
+
+    def test_started(self):
+        receipt = self.book(1).json()
+        from unittest.mock import patch
+
+        with patch("events.now", return_value=4200000000):
+            self.assertEqual(self.api.get(events).json(), [])
+            self.assertEqual(self.book(1).status_code, 409)
+            self.assertEqual(
+                self.api.post(
+                    f"/api/bookings/{receipt['id']}/cancel", headers=self.fan
+                ).status_code,
+                409,
+            )
