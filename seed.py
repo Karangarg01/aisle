@@ -25,7 +25,7 @@ result = client.post(
 result.raise_for_status()
 with closing(sqlite3.connect(path)) as db, db:
     db.execute("UPDATE users SET admin=1 WHERE email='admin@example.org'")
-client.headers.update(Authorization="Bearer " + result.json()["token"])
+client.headers["Authorization"] = "Bearer " + result.json()["token"]
 today = datetime.now(timezone(timedelta(hours=5, minutes=30))).replace(
     hour=19, minute=30, second=0, microsecond=0
 )
