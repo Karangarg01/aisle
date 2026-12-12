@@ -1,6 +1,6 @@
 # AI development notes
 
-These files illustrate development tasks using the project's history. They are practice conversations and should not be treated as original session exports.
+An earlier commit mistakenly included development notes. The original, unedited conversation exports have since been restored and are available in this directory.
 
 | File | Topics |
 | --- | --- |
