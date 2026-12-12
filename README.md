@@ -7,6 +7,8 @@ A Delhi event guide for finding shows, booking tickets and managing cancellation
 **React · Tailwind CSS · FastAPI · SQLite**  
 **[Live demo](https://aisle-0sll.onrender.com)** · [API reference](https://aisle-0sll.onrender.com/docs) · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
 
+> **Demo only.** The live site uses SQLite on Render’s temporary filesystem. A restart or redeploy can erase accounts, bookings and event edits. Use a test email and a unique password. For a persistent deployment, move the database to durable storage.
+
 ![Aisle on desktop showing six events in Delhi with dates, venues, prices and remaining seats](docs/discover.png)
 
 ## Try the last seat
@@ -15,7 +17,7 @@ A Delhi event guide for finding shows, booking tickets and managing cancellation
 2. Book the seat and check the confirmation total. Close the ticket to see **Sold out**.
 3. Open **My bookings**, cancel and return to **Explore**. The seat is available again.
 
-The demo is shared. If another visitor took the last seat, try an available listing or use the [local setup](#run-locally) for a fresh catalogue. The free Render instance can take about a minute to wake up. Accounts and bookings reset when the instance loses its local SQLite file.
+The demo is shared. If another visitor took the last seat, try an available listing or use the [local setup](#run-locally) for a fresh catalogue. The free Render instance can take about a minute to wake up.
 
 **Organiser review** — Use the private credentials supplied separately. Create a temporary event, edit its name, add seats and delete it before anyone books it. Events with booking history cannot be deleted.
 
@@ -82,15 +84,15 @@ The client sends an `Idempotency-Key` with each booking. Retrying the same quant
 ### Other decisions
 
 - **Money.** Store integer paise and save the total at purchase. Changing the ticket price leaves existing totals intact. Event names and times still follow the current listing.
-- **Inventory.** Listing edits cannot change the seat count, even before the first sale. A stale count returns 409. Organisers use **Add seats** instead. Deleting an event with booking history is blocked.
+- **Inventory.** Listing edits cannot change the seat count, even before the first sale. A stale count returns 409. Organisers use **Add seats** instead. Available seats plus confirmed tickets cannot exceed 1,000,000 per event. A request above that limit returns 409 without changing inventory, so a cancellation can always return its tickets. Deleting an event with booking history is blocked.
 - **Search.** Name and venue accept partial matches. Category uses an exact match. Price and date ranges include both endpoints. Dates follow Indian Standard Time.
 - **Access.** Registration creates a buyer. The API checks roles and booking ownership. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Signing out deletes the session on the server, so a copied token stops working.
 
 ## Verification
 
-The regression suite includes a failed receipt insert, a stale edit before the first sale, two devices signing out independently and simultaneous retries of one purchase. [API tests](tests/test_api.py) use temporary databases.
+The regression suite includes a failed receipt insert, a stale edit before the first sale, session isolation across devices, simultaneous retries of one purchase and competing seat increases at the capacity limit. [API tests](tests/test_api.py) use temporary databases.
 
-The [recorded run](docs/tests.txt) passed **18 API tests**, **12 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 226 of 226 across `backend/`, excluding the demo seed script. The frontend tests cover the booking button rules, the API client and IST formatting.
+The [recorded run](docs/tests.txt) passed **20 API tests**, **12 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 230 of 230 across `backend/`, excluding the demo seed script. The frontend tests cover the booking button rules, the API client and IST formatting.
 
 ```sh
 python -m coverage run --source=backend --omit=backend/seed.py -m unittest -v
