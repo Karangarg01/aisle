@@ -1,12 +1,15 @@
 # Aisle
 
-A small Delhi event guide built around one question. If two people reach the last seat at the same time, who gets a ticket?
+A Delhi event guide for finding shows, booking tickets and managing cancellations. Organisers can publish events, edit listings and release extra seats.
 
-![Aisle's Delhi programme](docs/discover.png)
+**React · Tailwind CSS · FastAPI · SQLite**  
+[Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [AI development notes](prompts/README.md)
+
+![Aisle on desktop showing six events in Delhi with dates, venues, prices and remaining seats](docs/discover.png)
 
 ## Run locally
 
-Use Python 3.12 and Node 22. From a fresh checkout on macOS or Linux, run
+Use Python 3.12 and Node.js 22. From the repository root on macOS or Linux, run the following once.
 
 ```sh
 python3 -m venv .venv
@@ -15,35 +18,52 @@ python -m pip install -r requirements-dev.txt
 npm ci
 npm run build
 python seed.py
+```
+
+Start the app from the activated environment.
+
+```sh
 python -m uvicorn main:create_app --factory
 ```
 
-Open [Aisle](http://127.0.0.1:8000) or [interactive API docs](http://127.0.0.1:8000/docs). FastAPI serves the compiled React app. For frontend development, leave the API running and run `npm run dev` in another terminal. Vite proxies /api to port 8000.
+Open [Aisle](http://127.0.0.1:8000) or the [interactive API reference](http://127.0.0.1:8000/docs). FastAPI serves the compiled React app. For live frontend updates, keep the API running and use `npm run dev` in a second terminal.
 
-Run the seed once. It creates six fictional listings relative to today's date and refuses to overwrite an existing database. To reset without losing data, export `AISLE_DB=another.db` before seeding and starting the server. The environment variable is read directly.
+The seed script creates six fictional listings dated relative to the day you run it. It refuses to overwrite an existing database. To start another demo, run `export AISLE_DB=second-demo.db` before seeding and starting the server.
 
 ## Try the last seat
 
-1. Create a buyer account. Search for **After Hours** and book its one remaining ticket.
-2. Close the confirmation. The show now says **Sold out**. Under **My bookings**, cancel it and return to **Explore**. One seat is available again.
-3. Sign out. Use **admin@example.org** with **local-demo-only** to edit an event or add seats. These are public demo credentials for local use only.
-4. For a simultaneous purchase, open a second account in a private window before step 1. Submit both booking forms. The second buyer gets a conflict and the listing refreshes.
+1. Create a buyer account and search for **After Hours**. The demo starts with one seat left.
+2. Book it. The confirmation shows the order number and total. Close the ticket to see **Sold out**.
+3. Open **My bookings** and cancel. Return to **Explore** to see the seat available again.
+4. Sign out and sign in as the local organiser with `admin@example.org` and `local-demo-only`. Add seats to **Sound Check**, which starts sold out.
 
-![Booking confirmation](docs/ticket.png)
+These credentials are public and intended only for the local demo.
 
-[Mobile organiser view](docs/mobile.png) · [Test results](docs/tests.txt)
+[View the ticket confirmation](docs/ticket.png) · [View organiser controls on mobile](docs/mobile.png)
 
-## Design decisions
+## How a booking works
 
-- **One writer at a time.** Each request gets its own SQLite connection. Booking and cancellation take a write lock with BEGIN IMMEDIATE before reading state. The inventory change and receipt commit together. SQLite serializes writes across all events, a reasonable limit for this local exercise. A busy service could use PostgreSQL row locks per event.
-- **Stable receipts.** The API accepts rupees. Storage uses integer paise. A booking stores its total at purchase, so editing the price cannot change old receipts. Event names and times reflect the current listing.
-- **History.** An event with any booking history cannot be deleted. Once sales begin, adding seats requires the dedicated endpoint. A stale edit cannot overwrite the count. Cancellation releases the entire order once, before the start time.
-- **Time.** Clients send a timestamp with an offset. The server stores an instant. Search dates are inclusive Indian calendar dates. Name and venue use substring matches, category uses an exact match and price bounds are inclusive.
-- **Access.** Registration always creates a buyer. Passwords use salted scrypt. Sessions last 24 hours and the database holds a SHA-256 hash of each random bearer token. Sign-out clears the tab's token. Server-side revocation, rate limiting and production deployment are outside this demo.
+A seat count can change between opening a booking form and submitting it. The [booking handler](events.py) checks inventory again after acquiring SQLite’s write lock.
 
-## Checks
+| Request | Decision inside the transaction | Result |
+| --- | --- | --- |
+| First buyer requests the last seat | Check the start time and inventory, deduct one seat and insert the receipt | 201 · Confirmed |
+| Another buyer submits the same request | Read the updated count of zero | 409 · Sold out |
+| The owner cancels before the show | Mark the booking cancelled and restore one seat | 200 · Cancelled |
+| The owner retries cancellation | Read the cancelled status and leave inventory unchanged | 409 · Already cancelled |
 
-Build the frontend first. The browser test seeds its own temporary database on port 8765. Set CHROMIUM_PATH to use an existing Chromium executable instead of installing a browser.
+SQLite serializes writes across events. That keeps the local demo simple, but a sale for one show can delay sales for another. Measuring that delay under load would help decide when to move to row-level locking.
+
+### Other decisions
+
+- **Money.** Store integer paise and save the total at purchase. Changing the ticket price leaves existing totals intact. Event names and times still follow the current listing.
+- **Inventory.** Once a booking exists, edits cannot change the seat count. Organisers use **Add seats** instead. Deleting an event with booking history is blocked.
+- **Search.** Name and venue accept partial matches. Category uses an exact match. Price and date ranges include both endpoints. Dates follow Indian Standard Time.
+- **Access.** Registration creates a buyer. The API checks roles and booking ownership. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Signing out clears the tab’s token without revoking it on the server.
+
+## Verification
+
+The [recorded run](docs/tests.txt) passed **12 API tests** and **one Chromium walkthrough**. Coverage reached 190 of 190 executable statements across `main.py` and `events.py`. This measures backend statement coverage only.
 
 ```sh
 python -m coverage run --source=main,events -m unittest -v
@@ -52,12 +72,12 @@ python -m playwright install chromium
 python smoke.py
 ```
 
-Use `python smoke.py --capture` to refresh screenshots. The report measures statement coverage in the two API modules. It does not measure every branch, UI state or load condition.
+The [browser test](smoke.py) starts a temporary database and server on port 8765. It exercises registration, booking, cancellation, organiser actions and a 390 px mobile layout. Set `CHROMIUM_PATH` to use an installed browser, or run `python smoke.py --capture` to refresh the screenshots.
 
 ## My AI Usage
 
-ChatGPT (Codex) read the brief, proposed the design, wrote the implementation and tests, ran them, debugged the demo, and prepared the documentation and Git commits. The requester asked for a reviewer-friendly project, discussed attribution and delegated the interface choices. The candidate profile is [Karan Garg](https://github.com/Karangarg01). The commits record who generated the code.
+ChatGPT (Codex) proposed the architecture, wrote the application and tests, ran the checks, debugged the demo and prepared the documentation and commits.
 
-The most useful part of the workflow was turning the last-seat example into a repeatable test. A successful booking alone would never have exposed a double sale. The first browser run also caught a bad header call in the seed script. A later run exposed a timing assumption in the admin test, which now waits for the new listing before filtering. The process still needs human review, especially the trade-off between protecting booking history and allowing organisers to remove events.
+The most useful check was asking what happens when two buyers submit the same order at once. The test checks the response to each buyer and the final seat count. Browser testing also caught an invalid header call in the seed script and a timing issue in the organiser flow.
 
-The conversation is in [prompts](prompts/).
+The [reconstructed development notes](prompts/README.md) link these decisions to tests and commits. They are a retrospective summary, not a verbatim chat export.
