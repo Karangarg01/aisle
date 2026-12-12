@@ -16,6 +16,9 @@ from backend import clock
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
+MAX_SEATS = 1_000_000
+
+
 class EventDetails(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     code: str = Field(pattern="^[a-zA-Z0-9_-]{1,24}$")
@@ -24,7 +27,7 @@ class EventDetails(BaseModel):
     category: str = Field(min_length=1, max_length=40)
     starts: AwareDatetime
     price: Decimal = Field(ge=0, max_digits=9, decimal_places=2)
-    seats: int = Field(strict=True, ge=0, le=1000000)
+    seats: int = Field(strict=True, ge=0, le=MAX_SEATS)
 
     def to_row(self):
         """Column values in schema order, with the code upper-cased and price in paise."""
@@ -40,7 +43,7 @@ class EventDetails(BaseModel):
 
 
 class SeatIncrease(BaseModel):
-    seats: int = Field(strict=True, gt=0, le=1000000)
+    seats: int = Field(strict=True, gt=0, le=MAX_SEATS)
 
 
 def serialize_event(row):
@@ -138,10 +141,20 @@ def router(connection, current_user, require_admin):
     @api.post("/{event_id}/add-seats", dependencies=admin_only)
     def add_seats(event_id: int, data: SeatIncrease, db=Depends(connection)):
         with db:
-            db.execute(
-                "UPDATE events SET seats=seats+? WHERE id=?", (data.seats, event_id)
+            # Sold tickets can return through cancellation. Include them in
+            # the capacity check and apply the increase in the same SQL write.
+            updated = db.execute(
+                """UPDATE events SET seats = seats + ?
+                   WHERE id = ? AND seats + ? + (
+                       SELECT COALESCE(SUM(tickets), 0) FROM bookings
+                       WHERE event_id = events.id AND status = 'confirmed'
+                   ) <= ?""",
+                (data.seats, event_id, data.seats, MAX_SEATS),
             )
-            return serialize_event(get_event_or_404(db, event_id))
+            event = get_event_or_404(db, event_id)
+            if not updated.rowcount:
+                raise HTTPException(409, f"Event capacity cannot exceed {MAX_SEATS:,} seats")
+            return serialize_event(event)
 
     @api.delete("/{event_id}", status_code=204, dependencies=admin_only)
     def delete_event(event_id: int, db=Depends(connection)):
