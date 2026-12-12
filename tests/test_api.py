@@ -270,11 +270,44 @@ class Shows(Fixture):
         self.assertEqual(self.seats(), 1)
         self.assertEqual(purchase(2).status_code, 409)
         self.assertEqual(len(self.api.get("/api/bookings/me", headers=self.fan).json()), 1)
-        # Another buyer can use the same key independently.
-        other = self.api.post(self.url + "/book", json={"tickets": 1},
-                              headers={"Idempotency-Key": "retry-1"})
+        second_buyer = self.account("second-buyer@example.org")
+        other = self.api.post(
+            self.url + "/book",
+            json={"tickets": 1},
+            headers={**second_buyer, "Idempotency-Key": "retry-1"},
+        )
         self.assertEqual(other.status_code, 201)
+        self.assertNotEqual(first.json()["id"], other.json()["id"])
+        history = self.api.get("/api/bookings/me", headers=second_buyer).json()
+        self.assertEqual([row["id"] for row in history], [other.json()["id"]])
+        self.assertEqual(self.api.get("/api/bookings/me").json(), [])
         self.assertEqual(self.seats(), 0)
+
+    def test_capacity_reserves_room_for_cancellations(self):
+        add = self.url + "/add-seats"
+        order = self.book(1).json()
+        self.api.post(add, json={"seats": 999_998}).raise_for_status()
+        self.assertEqual(self.seats(), 999_999)
+        self.assertEqual(self.api.post(add, json={"seats": 1}).status_code, 409)
+        self.assertEqual(self.seats(), 999_999)
+
+        cancel = f"/api/bookings/{order['id']}/cancel"
+        self.api.post(cancel, headers=self.fan).raise_for_status()
+        self.assertEqual(self.seats(), 1_000_000)
+        self.assertEqual(self.api.post(add, json={"seats": 1}).status_code, 409)
+        self.assertEqual(self.seats(), 1_000_000)
+
+    def test_concurrent_additions_respect_capacity(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def add(count):
+            return self.api.post(self.url + "/add-seats", json={"seats": count})
+
+        add(999_997).raise_for_status()
+        with ThreadPoolExecutor(2) as pool:
+            statuses = sorted(response.status_code for response in pool.map(add, [1, 1]))
+        self.assertEqual(statuses, [200, 409])
+        self.assertEqual(self.seats(), 1_000_000)
 
     def test_invalid_receipts_rejected_by_database(self):
         self.book(1)
