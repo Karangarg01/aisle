@@ -96,6 +96,11 @@ def create_app(path=None):
         with db:
             return session(db, email)
 
+    @app.post("/api/auth/logout", status_code=204)
+    def logout(auth=Depends(HTTPBearer()), db=Depends(connection)):
+        with db:
+            db.execute("DELETE FROM sessions WHERE hash=?", (digest(auth.credentials),))
+
     with closing(connect()) as db:
         db.executescript(events.schema)
     events.routes(app, connection, user, admin)

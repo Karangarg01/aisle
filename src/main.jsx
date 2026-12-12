@@ -240,10 +240,15 @@ function App({ session }) {
           </button>
         </nav>
         <button
-          onClick={() => {
-            sessionStorage.removeItem("session");
-            location.reload();
-          }}
+          onClick={() =>
+            // Sign out locally even if the server is unreachable.
+            request("auth/logout", "POST")
+              .catch(() => {})
+              .finally(() => {
+                sessionStorage.removeItem("session");
+                location.reload();
+              })
+          }
         >
           Sign out
         </button>
