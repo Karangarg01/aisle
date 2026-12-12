@@ -1,6 +1,6 @@
 # Aisle · Design decisions
 
-Questions a reviewer is likely to ask, answered with links to the code and tests. This file is written documentation, not chat history. The unedited AI conversations are in [prompts/](../prompts/).
+Questions a reviewer is likely to ask, answered with links to the code and tests. This file is written documentation, not chat history. The [AI development notes](../prompts/) describe the practice walkthroughs and their scope.
 
 ## Reproduce the two race conditions
 
