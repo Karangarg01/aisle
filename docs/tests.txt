@@ -1,50 +1,56 @@
-## API tests (python -m unittest -v)
+API tests and statement coverage after npm run build
+
 test_login_after_restart (tests.test_api.API.test_login_after_restart) ... ok
 test_logout_revokes_token (tests.test_api.API.test_logout_revokes_token) ... ok
 test_role_cannot_be_supplied (tests.test_api.API.test_role_cannot_be_supplied) ... ok
 test_cancel_race (tests.test_api.Shows.test_cancel_race) ... ok
 test_codes_and_edit (tests.test_api.Shows.test_codes_and_edit) ... ok
+test_concurrent_retry_and_changed_payload (tests.test_api.Shows.test_concurrent_retry_and_changed_payload) ... ok
+test_failed_receipt_rolls_back_inventory (tests.test_api.Shows.test_failed_receipt_rolls_back_inventory) ... ok
 test_filters (tests.test_api.Shows.test_filters) ... ok
 test_invalid_quantity (tests.test_api.Shows.test_invalid_quantity) ... ok
+test_invalid_receipts_rejected_by_database (tests.test_api.Shows.test_invalid_receipts_rejected_by_database) ... ok
 test_invalid_seats_and_prices (tests.test_api.Shows.test_invalid_seats_and_prices) ... ok
+test_logout_leaves_other_session_active (tests.test_api.Shows.test_logout_leaves_other_session_active) ... ok
 test_permissions (tests.test_api.Shows.test_permissions) ... ok
 test_race (tests.test_api.Shows.test_race) ... ok
 test_receipt_and_return (tests.test_api.Shows.test_receipt_and_return) ... ok
 test_stale_admin_and_missing_records (tests.test_api.Shows.test_stale_admin_and_missing_records) ... ok
 test_started (tests.test_api.Shows.test_started) ... ok
+test_unsold_event_cannot_lose_added_seats (tests.test_api.Shows.test_unsold_event_cannot_lose_added_seats) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 1.532s
+Ran 18 tests in 2.779s
 
 OK
-
-## Backend coverage
 Name                  Stmts   Miss  Cover   Missing
 ---------------------------------------------------
 backend/__init__.py       0      0   100%
 backend/auth.py          57      0   100%
-backend/bookings.py      47      0   100%
+backend/bookings.py      60      0   100%
 backend/clock.py          2      0   100%
 backend/database.py       7      0   100%
 backend/events.py        80      0   100%
 backend/main.py          20      0   100%
 ---------------------------------------------------
-TOTAL                   213      0   100%
+TOTAL                   226      0   100%
 
-## Frontend tests (npm test)
- ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping
- ✓ src/api.test.js > formatting > shows times in IST whatever the browser's time zone
- ✓ src/api.test.js > request > sends the stored bearer token
- ✓ src/api.test.js > request > turns API validation errors into one readable message
- ✓ src/api.test.js > request > returns nothing for an empty 204 response
- ✓ src/Card.test.jsx > event card > lets a buyer book an upcoming event with seats left
- ✓ src/Card.test.jsx > event card > disables booking when the event is sold out
- ✓ src/Card.test.jsx > event card > disables booking once the event has started
- ✓ src/Card.test.jsx > event card > shows organiser actions only to admins
- ✓ src/Card.test.jsx > booking card > offers cancellation before the event starts
- ✓ src/Card.test.jsx > booking card > hides cancellation for cancelled or finished bookings
+Frontend tests
+
+ ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping 14ms
+ ✓ src/api.test.js > formatting > shows times in IST whatever the browser's time zone 5ms
+ ✓ src/api.test.js > request > sends the stored bearer token 1ms
+ ✓ src/api.test.js > request > turns API validation errors into one readable message 2ms
+ ✓ src/api.test.js > request > returns nothing for an empty 204 response 0ms
+ ✓ src/api.test.js > sends a retry key only for the specified request 0ms
+ ✓ src/Card.test.jsx > event card > lets a buyer book an upcoming event with seats left 96ms
+ ✓ src/Card.test.jsx > event card > disables booking when the event is sold out 8ms
+ ✓ src/Card.test.jsx > event card > disables booking once the event has started 9ms
+ ✓ src/Card.test.jsx > event card > shows organiser actions only to admins 15ms
+ ✓ src/Card.test.jsx > booking card > offers cancellation before the event starts 7ms
+ ✓ src/Card.test.jsx > booking card > hides cancellation for cancelled or finished bookings 6ms
  Test Files  2 passed (2)
-      Tests  11 passed (11)
+      Tests  12 passed (12)
 
-## Browser walkthrough (python tests/smoke.py)
+Chromium walkthrough
 PASS: registration, discovery, booking, sold out, cancellation, login, admin CRUD, seat addition, mobile layout
