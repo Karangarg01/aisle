@@ -30,6 +30,12 @@ Open [Aisle](http://127.0.0.1:8000) or the [interactive API reference](http://12
 
 The seed script creates six fictional listings dated relative to the day you run it. It refuses to overwrite an existing database. To start another demo, run `export AISLE_DB=second-demo.db` before seeding and starting the server.
 
+## Deploy
+
+The repository includes a [Dockerfile](Dockerfile) and a [Render blueprint](render.yaml). In Render, choose **New → Blueprint**, select this repository and apply. The container builds the React client, seeds the demo on first start and serves everything from one process.
+
+On Render's free plan the disk is not persistent, so the demo resets to the seeded events whenever the service restarts. The organiser login below is public demo data. Moving to a managed PostgreSQL database would make bookings survive restarts.
+
 ## Try the last seat
 
 1. Create a buyer account and search for **After Hours**. The demo starts with one seat left.

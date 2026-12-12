@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: aisle
+    runtime: docker
+    plan: free
+    healthCheckPath: /
