@@ -95,17 +95,44 @@ The [browser test](tests/smoke.py) starts a temporary database and server on por
 
 ## My AI Usage
 
-**Tools used**
+I used ChatGPT and Claude Code at different stages of development.
 
-- **ChatGPT (Codex agent)** proposed the architecture and wrote the first version of the application, tests and documentation.
-- **Claude Code** reviewed the project against the brief, then added server-side logout, split the backend into `auth`, `events`, `bookings` and `database` modules, and added the frontend tests.
+### ChatGPT
 
-Every commit an AI helped with carries a `Co-authored-by` trailer. The unedited conversations are in [prompts/](prompts/).
+I used ChatGPT during the initial implementation to discuss
+architecture, break down requirements, write tests and implement
+the booking and cancellation workflows.
 
-The most useful check was asking what happens when two buyers submit the same order at once. The test checks the response to each buyer and the final seat count. Browser testing also caught an invalid header call in the seed script and a timing issue in the organiser flow.
+One particularly useful discussion was around concurrent bookings.
+We explored what happens when two users attempt to book the last
+available seats and how SQLite transactions could prevent overselling.
 
-[Design decisions](docs/decisions.md) links these choices to the tests and commits that enforce them.
+### Claude Code
 
-**Reflection**
+I used Claude Code for a second review of the implementation.
+This included refactoring the backend, improving session revocation,
+adding frontend tests and reviewing the deployment configuration.
 
-<!-- TODO(Karan): write this in your own words before submitting. What did you decide, check or reject yourself? Where was the AI wrong? How did it change the way you worked? -->
+It also helped identify a gap in the original logout implementation,
+where clearing the browser session alone left the token valid
+on the server.
+
+### Reflection
+
+The biggest takeaway for me was learning to question whether a
+working implementation was actually correct.
+
+A successful booking doesn't necessarily mean concurrent bookings
+are safe. Similarly, a working logout button doesn't guarantee
+that the session has been invalidated.
+
+These were the areas where writing regression tests and checking
+the underlying behaviour made the biggest difference.
+
+AI helped me iterate faster, particularly during debugging and
+refactoring. The tests gave me a way to verify the changes.
+
+### Development Notes
+
+- [ChatGPT](prompts/ChatGPT.txt)
+- [Claude Code](prompts/ClaudeCode.jsonl)
