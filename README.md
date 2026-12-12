@@ -3,7 +3,7 @@
 A Delhi event guide for finding shows, booking tickets and managing cancellations. Organisers can publish events, edit listings and release extra seats.
 
 **React · Tailwind CSS · FastAPI · SQLite**  
-[Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [AI development notes](prompts/README.md)
+[Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
 
 ![Aisle on desktop showing six events in Delhi with dates, venues, prices and remaining seats](docs/discover.png)
 
@@ -43,7 +43,7 @@ These credentials are public and intended only for the local demo.
 
 ## How a booking works
 
-A seat count can change between opening a booking form and submitting it. The [booking handler](events.py) checks inventory again after acquiring SQLite’s write lock.
+A seat count can change between opening a booking form and submitting it. The [booking handler](bookings.py) checks inventory again after acquiring SQLite’s write lock.
 
 | Request | Decision inside the transaction | Result |
 | --- | --- | --- |
@@ -59,15 +59,16 @@ SQLite serializes writes across events. That keeps the local demo simple, but a 
 - **Money.** Store integer paise and save the total at purchase. Changing the ticket price leaves existing totals intact. Event names and times still follow the current listing.
 - **Inventory.** Once a booking exists, edits cannot change the seat count. Organisers use **Add seats** instead. Deleting an event with booking history is blocked.
 - **Search.** Name and venue accept partial matches. Category uses an exact match. Price and date ranges include both endpoints. Dates follow Indian Standard Time.
-- **Access.** Registration creates a buyer. The API checks roles and booking ownership. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Signing out clears the tab’s token without revoking it on the server.
+- **Access.** Registration creates a buyer. The API checks roles and booking ownership. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Signing out deletes the session on the server, so a copied token stops working.
 
 ## Verification
 
-The [recorded run](docs/tests.txt) passed **12 API tests** and **one Chromium walkthrough**. Coverage reached 190 of 190 executable statements across `main.py` and `events.py`. This measures backend statement coverage only.
+The [recorded run](docs/tests.txt) passed **13 API tests**, **11 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 216 of 216 across the Python modules. The frontend tests cover the booking button rules, the API client and IST formatting.
 
 ```sh
 python -m coverage run --source=main,auth,events,bookings,database,clock -m unittest -v
 python -m coverage report -m
+npm test
 python -m playwright install chromium
 python smoke.py
 ```
@@ -76,8 +77,17 @@ The [browser test](smoke.py) starts a temporary database and server on port 8765
 
 ## My AI Usage
 
-ChatGPT (Codex) proposed the architecture, wrote the application and tests, ran the checks, debugged the demo and prepared the documentation and commits.
+**Tools used**
+
+- **ChatGPT (Codex agent)** proposed the architecture and wrote the first version of the application, tests and documentation.
+- **Claude Code** reviewed the project against the brief, then added server-side logout, split the backend into `auth`, `events`, `bookings` and `database` modules, and added the frontend tests.
+
+Every commit an AI helped with carries a `Co-authored-by` trailer. The unedited conversations are in [prompts/](prompts/).
 
 The most useful check was asking what happens when two buyers submit the same order at once. The test checks the response to each buyer and the final seat count. Browser testing also caught an invalid header call in the seed script and a timing issue in the organiser flow.
 
-The [reconstructed development notes](prompts/README.md) link these decisions to tests and commits. They are a retrospective summary, not a verbatim chat export.
+[Design decisions](docs/decisions.md) links these choices to the tests and commits that enforce them.
+
+**Reflection**
+
+<!-- TODO(Karan): write this in your own words before submitting. What did you decide, check or reject yourself? Where was the AI wrong? How did it change the way you worked? -->

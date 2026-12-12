@@ -1,4 +1,6 @@
+## API tests (python -m unittest -v)
 test_login_after_restart (test_api.API.test_login_after_restart) ... ok
+test_logout_revokes_token (test_api.API.test_logout_revokes_token) ... ok
 test_role_cannot_be_supplied (test_api.API.test_role_cannot_be_supplied) ... ok
 test_cancel_race (test_api.Shows.test_cancel_race) ... ok
 test_codes_and_edit (test_api.Shows.test_codes_and_edit) ... ok
@@ -12,13 +14,36 @@ test_stale_admin_and_missing_records (test_api.Shows.test_stale_admin_and_missin
 test_started (test_api.Shows.test_started) ... ok
 
 ----------------------------------------------------------------------
-Ran 12 tests in 1.586s
+Ran 13 tests in 1.588s
 
 OK
-Name        Stmts   Miss  Cover   Missing
------------------------------------------
-events.py     121      0   100%
-main.py        69      0   100%
------------------------------------------
-TOTAL         190      0   100%
+
+## Backend coverage
+Name          Stmts   Miss  Cover   Missing
+-------------------------------------------
+auth.py          57      0   100%
+bookings.py      47      0   100%
+clock.py          2      0   100%
+database.py       7      0   100%
+events.py        80      0   100%
+main.py          23      0   100%
+-------------------------------------------
+TOTAL           216      0   100%
+
+## Frontend tests (npm test)
+ ✓ src/api.test.js > formatting > shows rupees with Indian digit grouping
+ ✓ src/api.test.js > formatting > shows times in IST whatever the browser's time zone
+ ✓ src/api.test.js > request > sends the stored bearer token
+ ✓ src/api.test.js > request > turns API validation errors into one readable message
+ ✓ src/api.test.js > request > returns nothing for an empty 204 response
+ ✓ src/Card.test.jsx > event card > lets a buyer book an upcoming event with seats left
+ ✓ src/Card.test.jsx > event card > disables booking when the event is sold out
+ ✓ src/Card.test.jsx > event card > disables booking once the event has started
+ ✓ src/Card.test.jsx > event card > shows organiser actions only to admins
+ ✓ src/Card.test.jsx > booking card > offers cancellation before the event starts
+ ✓ src/Card.test.jsx > booking card > hides cancellation for cancelled or finished bookings
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+
+## Browser walkthrough (python smoke.py)
 PASS: registration, discovery, booking, sold out, cancellation, login, admin CRUD, seat addition, mobile layout
