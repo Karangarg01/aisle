@@ -1,0 +1,184 @@
+User
+Pick up the existing app. Start with sign-out. Copy the token before logging out and try it again afterwards.
+
+Claude
+The first build removes the browser's session entry. The API still has the token hash. I'll put the replay check in the API tests so a redirect to the login page can't hide the problem.
+
+User
+Run the new test before touching the handler.
+
+Claude
+At 07931b9 the test stops on the logout request.
+
+    python -m unittest test_api.API.test_logout_revokes_token
+    AssertionError: 404 != 204
+
+The next assertion reuses the original headers on GET /api/events and expects 401.
+
+User
+Add the endpoint. Only sign out the current device.
+
+Claude
+The delete matches the presented token's hash.
+
+    db.execute("DELETE FROM sessions WHERE hash=?", (hash_token(auth.credentials),))
+
+At ab92e14 the same test passes. The logout response is 204 and the old token gets 401.
+
+User
+Check the other device too. Sign in twice with one account.
+
+Claude
+A separate local check used a fresh database and two sessions.
+
+    POST /api/auth/logout   A    204
+    GET  /api/events        A    401
+    GET  /api/events        B    200
+
+That check is separate from the 13 tests in the repository.
+
+User
+Keep the user from getting stuck on the dashboard if the logout request fails.
+
+Claude
+The client clears sessionStorage in finally. It can sign out locally during an outage. If the request never reaches the API, the server may still accept a copy of that token until it expires.
+
+User
+Split up the backend now. Keep the routes and request bodies the same. Don't add another abstraction just to move SQL around.
+
+Claude
+The app factory wires the routers together. Auth owns sessions and role checks. Events owns catalogue queries and organiser edits. Bookings owns purchases and cancellations. Database setup and the shared clock live separately.
+
+User
+Check the diff around the transaction boundaries before moving on.
+
+Claude
+Both write paths in backend/bookings.py still start with BEGIN IMMEDIATE. The inventory update and receipt insert use the same connection. The cancellation path checks ownership and status before returning the tickets.
+
+User
+Run just the risky cases first.
+
+Claude
+From the current project root, the focused command is
+
+    python -m unittest -v tests.test_api.Shows.test_race tests.test_api.Shows.test_cancel_race tests.test_api.Shows.test_receipt_and_return
+
+All three passed in the local suite. The competing purchases left zero seats, the cancellation race restored two and the historical total stayed at ₹20.50.
+
+User
+The browser walkthrough is slow for checking button states. Pull the event card out so I can test it separately.
+
+Claude
+Card takes the event, the current time and an open callback. The first component test uses After Hours with three seats. Clicking Book must pass the selected event to the callback.
+
+User
+Keep the event in the future, set the count to zero and check the button. Then put the seats back and move the start time into the past.
+
+Claude
+The first case expects a disabled Sold out button. The second fixes the clock at noon and starts the event at 11:59. It expects a disabled Started button. Keeping the quantity positive in that case makes sure the time check is doing the work.
+
+User
+Use the same listing to check the organiser controls. Don't create a second fixture.
+
+Claude
+The test renders the buyer card, checks that Edit is absent, then rerenders with admin enabled. It checks Edit, Add seats and Delete. Two more cases cover cancellation before the event and hiding the action for finished or cancelled bookings.
+
+User
+Check the client after the new logout endpoint. A 204 won't have JSON.
+
+Claude
+The client returns before parsing an empty 204 response. The API client tests also check the stored bearer header and how validation errors appear in the UI.
+
+User
+Add a timezone check for the edit form. Make sure the card and form agree.
+
+Claude
+The shared fixture is 2099-03-10T14:30:00Z. The card must show 8:00 pm IST and the form must contain 2099-03-10T20:00. The formatting tests also check Indian digit grouping.
+
+User
+Run both frontend files together.
+
+Claude
+The local Vitest run passed all 11 tests across src/Card.test.jsx and src/api.test.js. The production build passed too.
+
+User
+Update CI after the directory move. Check the commands against a clean checkout.
+
+Claude
+The workflow uses Python 3.12 and Node 22. It installs Chromium, runs npm ci, npm test and npm run build, then checks the backend and launches tests/smoke.py.
+
+The first local coverage command stopped here.
+
+    No module named coverage
+
+The ordinary unittest run still passed 13 tests. The reporting dependency was missing.
+
+User
+Use the pinned version from requirements-dev.txt and rerun coverage.
+
+Claude
+Coverage 7.18.0 was installed in an isolated directory. The rerun used
+
+    python -m coverage run --source=backend --omit=backend/seed.py -m unittest -v
+    python -m coverage report -m
+
+The result was 213 executable statements and zero missed across the measured backend modules. The seed script is excluded.
+
+User
+Run the browser check as well. Make sure it's actually using the compiled app.
+
+Claude
+With dist built and CHROMIUM_PATH pointing to a working binary, python tests/smoke.py passed. It covered registration, discovery, booking, sold-out state, cancellation, login, organiser actions and mobile layout. The database was temporary.
+
+User
+Package the frontend and API as one service. Keep the build tools out of the final image.
+
+Claude
+The Dockerfile builds the frontend in a Node 22 stage. The Python 3.12 stage copies dist, the backend and start.sh. The entry point serves backend.main:create_app on the host's port.
+
+User
+Give me a quick container check I can repeat locally.
+
+Claude
+Run these from the repository root on a machine with Docker.
+
+    docker build -t aisle-review .
+    docker run --rm -p 8000:8000 aisle-review
+
+Open http://localhost:8000 and /docs. These are reproduction steps. The local test results above came from running Python and Node directly.
+
+User
+Try running the seed twice against the same file. Don't use the live database.
+
+Claude
+The second run stopped with this message.
+
+    Demo requires a fresh database. Set AISLE_DB to a new filename.
+
+The database still had six events. After Hours had one seat and Sound Check had zero. The startup script skips seeding while that file exists.
+
+User
+The local organiser login failed on Render. Before changing the startup command, check whether the listings exist.
+
+Claude
+The earlier Render deployment logs reported six listings. A registered buyer saw six cards and opened the ₹650 booking form for After Hours. The custom startup script disabled the public organiser account. The failed login alone doesn't tell us whether seeding worked.
+
+User
+Flag anything in the README we still need to verify.
+
+Claude
+The README mentions private live organiser access. Verify it separately before promising it to reviewers. The earlier buyer check didn't cover it. Also distinguish the local demo password from the live setup and explain that the free service can lose SQLite data on restart.
+
+User
+Check the prompts folder against the AI usage section too.
+
+Claude
+The project overview calls the files unedited chat history. The prompts index describes a walkthrough. Those descriptions conflict. Keep practice material separate from the original records and describe each file accurately.
+
+User
+Finish with the results I can reproduce and the checks still open.
+
+Claude
+The local replay passed 13 API tests, 11 frontend tests, the production build and one Chromium walkthrough. The first build had 12 API tests. The logout test accounts for the increase.
+
+The hosted CI result and a private organiser login still need separate verification. The two-session check is a useful candidate for a permanent regression test.
