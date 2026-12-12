@@ -46,3 +46,12 @@ describe("request", () => {
     expect(await request("auth/logout", "POST")).toBeUndefined();
   });
 });
+
+it("sends a retry key only for the specified request", async () => {
+  const fetch = reply(201, {id: 1});
+  vi.stubGlobal("fetch", fetch);
+  await request("events/1/book", "POST", {tickets: 1}, undefined, "first-order");
+  await request("events");
+  expect(fetch.mock.calls[0][1].headers["Idempotency-Key"]).toBe("first-order");
+  expect(fetch.mock.calls[1][1].headers["Idempotency-Key"]).toBeUndefined();
+});

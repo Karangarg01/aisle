@@ -10,6 +10,7 @@ const fields = [
   ["seats", "Seats", "number"],
 ];
 export default function Actions({ action, item, close, reload }) {
+  const order = useRef(null);
   const dialog = useRef(null);
   const [count, setCount] = useState(1),
     [ticket, setTicket] = useState(null),
@@ -47,11 +48,16 @@ export default function Actions({ action, item, close, reload }) {
       if (action === "Cancel booking")
         await request("bookings/" + item.id + "/cancel", "POST");
       if (action === "Delete") await request(url, "DELETE");
-      if (action === "Book")
+      if (action === "Book") {
+        const tickets = Number(count);
+        // Keep the key for a retry after a lost response in this dialog.
+        if (order.current?.tickets !== tickets) {
+          order.current = { tickets, key: crypto.randomUUID() };
+        }
         setTicket(
-          await request(url + "/book", "POST", { tickets: Number(count) }),
+          await request(url + "/book", "POST", { tickets }, undefined, order.current.key),
         );
-      else close();
+      } else close();
       reload();
     } catch (err) {
       setError(err.message);
@@ -100,6 +106,7 @@ export default function Actions({ action, item, close, reload }) {
               >
                 {label}
                 <input
+                  readOnly={key === "seats" && Boolean(event.id)}
                   required
                   type={type}
                   min={type === "number" ? 0 : undefined}

@@ -231,3 +231,54 @@ class Shows(Fixture):
         with ThreadPoolExecutor(2) as pool:
             self.assertEqual(sorted(pool.map(cancel, range(2))), [200, 409])
         self.assertEqual(self.seats(), 2)
+
+    def test_unsold_event_cannot_lose_added_seats(self):
+        self.api.post(self.url + "/add-seats", json={"seats": 5}).raise_for_status()
+        result = self.api.put(self.url, json=dict(event, name="Revised"))
+        self.assertEqual(result.status_code, 409)
+        self.assertEqual(self.seats(), 7)
+        self.assertEqual(self.api.get(events).json()[0]["name"], event["name"])
+
+    def test_logout_leaves_other_session_active(self):
+        second = self.api.post("/api/auth/login", json=credentials).json()
+        self.api.post("/api/auth/logout", headers=self.fan).raise_for_status()
+        self.assertEqual(self.api.get(events, headers=self.fan).status_code, 401)
+        headers = {"Authorization": "Bearer " + second["token"]}
+        self.assertEqual(self.api.get(events, headers=headers).status_code, 200)
+
+    def test_failed_receipt_rolls_back_inventory(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("""CREATE TRIGGER fail_receipt BEFORE INSERT ON bookings
+                          BEGIN SELECT RAISE(ABORT, 'receipt failed'); END""")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "receipt failed"):
+            self.book(1)
+        self.assertEqual(self.seats(), 2)
+        self.assertEqual(self.api.get("/api/bookings/me", headers=self.fan).json(), [])
+
+    def test_concurrent_retry_and_changed_payload(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        headers = {**self.fan, "Idempotency-Key": "retry-1"}
+
+        def purchase(count):
+            return self.api.post(self.url + "/book", json={"tickets": count}, headers=headers)
+
+        with ThreadPoolExecutor(2) as pool:
+            first, retry = pool.map(purchase, [1, 1])
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.json(), retry.json())
+        self.assertEqual(self.seats(), 1)
+        self.assertEqual(purchase(2).status_code, 409)
+        self.assertEqual(len(self.api.get("/api/bookings/me", headers=self.fan).json()), 1)
+        # Another buyer can use the same key independently.
+        other = self.api.post(self.url + "/book", json={"tickets": 1},
+                              headers={"Idempotency-Key": "retry-1"})
+        self.assertEqual(other.status_code, 201)
+        self.assertEqual(self.seats(), 0)
+
+    def test_invalid_receipts_rejected_by_database(self):
+        self.book(1)
+        with closing(sqlite3.connect(self.path)) as db:
+            for sql in ("UPDATE bookings SET tickets=0", "UPDATE bookings SET status='other'"):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute(sql)

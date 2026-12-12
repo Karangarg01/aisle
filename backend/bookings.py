@@ -7,7 +7,7 @@ the second one reads the updated count and gets a 409 instead of overselling.
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from backend import clock
@@ -43,11 +43,23 @@ def router(connection, current_user):
     def book(
         event_id: int,
         data: BookingRequest,
+        key: str | None = Header(None, alias="Idempotency-Key", min_length=1, max_length=128),
         user=Depends(current_user),
         db=Depends(connection),
     ):
         with db:
             db.execute("BEGIN IMMEDIATE")
+            # Look up retries before the inventory check. The first request
+            # may have purchased the last seat.
+            if key:
+                previous = db.execute(
+                    "SELECT b.* FROM booking_keys k JOIN bookings b ON b.id=k.booking_id "
+                    "WHERE k.user_id=? AND k.request_key=?", (user["id"], key)
+                ).fetchone()
+                if previous:
+                    if previous["event_id"] != event_id or previous["tickets"] != data.tickets:
+                        raise HTTPException(409, "Key already used for another order")
+                    return serialize_booking(previous)
             event = get_unstarted_event(db, event_id)
             if data.tickets > event["seats"]:
                 raise HTTPException(409, "Not enough seats left")
@@ -66,6 +78,11 @@ def router(connection, current_user):
                     clock.now(),
                 ),
             ).lastrowid
+            if key:
+                db.execute(
+                    "INSERT INTO booking_keys(user_id,request_key,booking_id) VALUES(?,?,?)",
+                    (user["id"], key, booking_id),
+                )
             booking = db.execute(
                 "SELECT * FROM bookings WHERE id=?", (booking_id,)
             ).fetchone()
@@ -74,16 +91,17 @@ def router(connection, current_user):
     @api.get("/bookings/me")
     def my_bookings(user=Depends(current_user), db=Depends(connection)):
         rows = db.execute(
-            "SELECT * FROM bookings WHERE user_id=? ORDER BY created DESC",
+            """SELECT b.*, e.code, e.name, e.venue, e.category, e.starts, e.paise, e.seats
+               FROM bookings b JOIN events e ON e.id=b.event_id
+               WHERE b.user_id=? ORDER BY b.created DESC""",
             (user["id"],),
         )
-        return [
-            dict(
-                serialize_booking(row),
-                event=serialize_event(get_event_or_404(db, row["event_id"])),
-            )
-            for row in rows
-        ]
+        result = []
+        for row in rows:
+            event = {k: row[k] for k in ("code", "name", "venue", "category", "starts", "paise", "seats")}
+            event["id"] = row["event_id"]
+            result.append(dict(serialize_booking(row), event=serialize_event(event)))
+        return result
 
     @api.post("/bookings/{booking_id}/cancel")
     def cancel(booking_id: int, user=Depends(current_user), db=Depends(connection)):
