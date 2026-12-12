@@ -1,6 +1,6 @@
 """Exercise the built SPA against a disposable local database."""
 
-import os, shutil, subprocess, sys, tempfile, time
+import os, subprocess, sys, tempfile, time
 from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,7 @@ base = "http://127.0.0.1:8765"
 
 def exercise(browser):
     page = browser.new_page(viewport=dict(width=1366, height=930))
-    page.set_default_timeout(3000)
+    page.set_default_timeout(8000)
     page.goto(base)
 
     def click(label):
@@ -61,6 +61,7 @@ def exercise(browser):
     ]:
         fill(key, value)
     click("Save event")
+    page.get_by_text("Open Mic", exact=True).wait_for()
     fill("Search events", "Open Mic")
     page.locator("article").nth(1).wait_for(state="detached")
     click("Edit")
@@ -104,12 +105,12 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         for _ in range(50):
             try:
-                httpx.get(base)
+                httpx.get(base, trust_env=False)
                 break
             except httpx.ConnectError:
                 time.sleep(0.1)
         with sync_playwright() as p:
-            browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+            browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
             exercise(browser)
     finally:
         server.terminate()

@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body {
+  background: #f7f5ec;
+  color: #19251f;
+  font:
+    16px/1.45 Arial,
+    sans-serif;
+}
+main {
+  width: min(1150px, 92%);
+  margin: auto;
+}
+.brand {
+  font-size: 32px;
+  letter-spacing: -2px;
+}
+h1 {
+  font:
+    normal clamp(48px, 7vw, 99px)/1 Georgia,
+    serif;
+  letter-spacing: -0.065em;
+  margin: 32px 0 18px;
+}
+h1 span,
+[role="alert"] {
+  color: #b9330e;
+}
+h2 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+}
+p {
+  overflow-wrap: anywhere;
+}
+button {
+  font-size: 14px;
+  font-weight: bold;
+  min-height: 40px;
+}
+button:hover,
+button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-color: #f56a32;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.primary,
+.outlineBtn {
+  padding: 10px 23px;
+  border-radius: 100px;
+  border: 1px solid #19251f;
+}
+.primary {
+  background: #19251f;
+  color: white;
+}
+.primary:hover:enabled {
+  background: #b63712;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  background: #fffefa;
+  padding: 12px;
+  border: 1px solid #bdbfb6;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 400;
+}
+label {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+article,
+dialog {
+  background: #fffefa;
+  border: 1px solid #d6d6ca;
+  border-radius: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+.tag {
+  font: bold 12px/1.5 monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #914021;
+}
+small {
+  color: #595f57;
+  margin-left: 6px;
+}
+dialog {
+  width: min(92%, 460px);
+  padding: 26px;
+  overflow: auto;
+  color: inherit;
+  margin: auto;
+}
+dialog::backdrop {
+  background: #10170dd1;
+}
+.stub {
+  border-block: 2px dashed #787868;
+  padding: 18px 0;
+}
+@media (max-width: 600px) {
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  h1 {
+    margin: 20px 0;
+  }
+  .tag {
+    font-size: 11px;
+  }
+}

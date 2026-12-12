@@ -3,3 +3,6 @@ dist/
 *.db*
 __pycache__/
 .venv/
+.coverage
+.env
+.ruff_cache/
