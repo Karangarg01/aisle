@@ -1,11 +1,25 @@
 # Aisle
 
+[![Test Aisle](https://github.com/Karangarg01/aisle/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Karangarg01/aisle/actions/workflows/check.yml)
+
 A Delhi event guide for finding shows, booking tickets and managing cancellations. Organisers can publish events, edit listings and release extra seats.
 
 **React · Tailwind CSS · FastAPI · SQLite**  
-**[Live demo](https://aisle-0sll.onrender.com)** · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
+**[Live demo](https://aisle-0sll.onrender.com)** · [API reference](https://aisle-0sll.onrender.com/docs) · [Run locally](#run-locally) · [Try the last seat](#try-the-last-seat) · [Test report](docs/tests.txt) · [Design decisions](docs/decisions.md) · [AI chat history](prompts/)
 
 ![Aisle on desktop showing six events in Delhi with dates, venues, prices and remaining seats](docs/discover.png)
+
+## Try the last seat
+
+1. [Create a demo account](https://aisle-0sll.onrender.com) with a test email and a unique password. Search for **After Hours**, which starts with one seat.
+2. Book the seat and check the confirmation total. Close the ticket to see **Sold out**.
+3. Open **My bookings**, cancel and return to **Explore**. The seat is available again.
+
+The demo is shared. If another visitor took the last seat, try an available listing or use the [local setup](#run-locally) for a fresh catalogue. The free Render instance can take about a minute to wake up. Accounts and bookings reset when the instance loses its local SQLite file.
+
+**Organiser review** — Use the private credentials supplied separately. Create a temporary event, edit its name, add seats and delete it before anyone books it. Events with booking history cannot be deleted.
+
+[Ticket confirmation](docs/ticket.png) · [Mobile organiser view](docs/mobile.png)
 
 ## Run locally
 
@@ -40,24 +54,13 @@ The seed script creates six fictional listings dated relative to the day you run
 | [docs/](docs/) | Design decisions, test report and screenshots |
 | [prompts/](prompts/) | Unedited AI chat history |
 
-## Deploy
+## Deployment
 
-The repository includes a [Dockerfile](Dockerfile) and a [Render blueprint](render.yaml). In Render, choose **New → Blueprint**, select this repository and apply. The container builds the React client, seeds the demo on first start and serves everything from one process.
+The [Dockerfile](Dockerfile) builds the React client with Node 22. The Python image serves both the API and the compiled client. [start.sh](start.sh) seeds the database only if it does not exist.
 
-The [live demo](https://aisle-0sll.onrender.com) runs this setup. Register any email to try booking as a buyer. Organiser access on the live site uses separate credentials, configured privately in Render and shared with evaluators alongside the submission. The organiser login in this README works only for local runs.
+For a local container, run `docker build -t aisle .` followed by `docker run --rm -p 8000:8000 aisle`. The local organiser login is `admin@example.org` with password `local-demo-only`.
 
-On Render's free plan the disk is not persistent, so the demo resets to the seeded events whenever the service restarts. The first request after a quiet period can take up to a minute while the service wakes. Moving to a managed PostgreSQL database would make bookings survive restarts.
-
-## Try the last seat
-
-1. Create a buyer account and search for **After Hours**. The demo starts with one seat left.
-2. Book it. The confirmation shows the order number and total. Close the ticket to see **Sold out**.
-3. Open **My bookings** and cancel. Return to **Explore** to see the seat available again.
-4. Sign out and sign in as the local organiser with `admin@example.org` and `local-demo-only`. Add seats to **Sound Check**, which starts sold out.
-
-These credentials are public and work only for a local run. The live demo uses private organiser credentials.
-
-[View the ticket confirmation](docs/ticket.png) · [View organiser controls on mobile](docs/mobile.png)
+The hosted demo uses a private startup script in Render to replace the local organiser password before serving requests. The [blueprint](render.yaml) does not contain that secret. Configure private organiser access before exposing another deployment publicly.
 
 ## How a booking works
 
@@ -72,16 +75,22 @@ A seat count can change between opening a booking form and submitting it. The [b
 
 SQLite serializes writes across events. That keeps the local demo simple, but a sale for one show can delay sales for another. Measuring that delay under load would help decide when to move to row-level locking.
 
+### Retrying a booking
+
+The client sends an `Idempotency-Key` with each booking. Retrying the same quantity in the same open dialog reuses that key. The API checks for an existing order before reading availability, so a lost response on the last seat can be retried without buying twice. A different event or quantity with the same key returns 409. Keys are scoped to one buyer. Opening a new dialog starts a new order.
+
 ### Other decisions
 
 - **Money.** Store integer paise and save the total at purchase. Changing the ticket price leaves existing totals intact. Event names and times still follow the current listing.
-- **Inventory.** Once a booking exists, edits cannot change the seat count. Organisers use **Add seats** instead. Deleting an event with booking history is blocked.
+- **Inventory.** Listing edits cannot change the seat count, even before the first sale. A stale count returns 409. Organisers use **Add seats** instead. Deleting an event with booking history is blocked.
 - **Search.** Name and venue accept partial matches. Category uses an exact match. Price and date ranges include both endpoints. Dates follow Indian Standard Time.
 - **Access.** Registration creates a buyer. The API checks roles and booking ownership. Passwords use salted scrypt. Bearer tokens expire after 24 hours. Signing out deletes the session on the server, so a copied token stops working.
 
 ## Verification
 
-The [recorded run](docs/tests.txt) passed **13 API tests**, **11 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 213 of 213 across `backend/`, excluding the demo seed script. The frontend tests cover the booking button rules, the API client and IST formatting.
+The regression suite includes a failed receipt insert, a stale edit before the first sale, two devices signing out independently and simultaneous retries of one purchase. [API tests](tests/test_api.py) use temporary databases.
+
+The [recorded run](docs/tests.txt) passed **18 API tests**, **12 frontend tests** and **one Chromium walkthrough**. Backend statement coverage is 226 of 226 across `backend/`, excluding the demo seed script. The frontend tests cover the booking button rules, the API client and IST formatting.
 
 ```sh
 python -m coverage run --source=backend --omit=backend/seed.py -m unittest -v
