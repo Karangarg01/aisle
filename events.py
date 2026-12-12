@@ -4,6 +4,13 @@ from decimal import Decimal
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field, AwareDatetime, ConfigDict
 
+now = time.time
+
+
+class Order(BaseModel):
+    tickets: int = Field(strict=True, gt=0, le=10000000)
+
+
 schema = """
 CREATE TABLE IF NOT EXISTS events(
  id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT UNIQUE COLLATE NOCASE,
@@ -92,7 +99,7 @@ def routes(app, connection, user, admin):
             """SELECT * FROM events WHERE starts>? AND instr(lower(name),lower(?))
   AND instr(lower(venue),lower(?)) AND (?='' OR category=? COLLATE NOCASE)
   ORDER BY starts,id""",
-            (time.time(), name, venue, category, category),
+            (now(), name, venue, category, category),
         )
         result = []
         for row in rows:
@@ -138,3 +145,65 @@ def routes(app, connection, user, admin):
                 raise HTTPException(409, "This event has booking history")
             if not deleted.rowcount:
                 raise HTTPException(404, "Event not found")
+
+    def available(db, id):
+        row = find(db, id)
+        if row["starts"] <= now():
+            raise HTTPException(409, "This event has started")
+        return row
+
+    def receipt(row):
+        return dict(
+            id=row["id"],
+            event_id=row["event_id"],
+            tickets=row["tickets"],
+            total=row["total"] / 100,
+            created=datetime.fromtimestamp(row["created"], timezone.utc),
+            status=row["status"],
+        )
+
+    @app.post(path + "/{id}/book", status_code=201)
+    def book(id: int, data: Order, actor=Depends(user), db=Depends(connection)):
+        with db:
+            # Acquire the write lock before reading the remaining inventory.
+            db.execute("BEGIN IMMEDIATE")
+            event = available(db, id)
+            if data.tickets > event["seats"]:
+                raise HTTPException(409, "Not enough seats left")
+            db.execute("UPDATE events SET seats=seats-? WHERE id=?", (data.tickets, id))
+            key = db.execute(
+                "INSERT INTO bookings(user_id,event_id,tickets,total,created) VALUES(?,?,?,?,?)",
+                (actor["id"], id, data.tickets, event["paise"] * data.tickets, now()),
+            ).lastrowid
+            return receipt(
+                db.execute("SELECT * FROM bookings WHERE id=?", (key,)).fetchone()
+            )
+
+    @app.get("/api/bookings/me")
+    def mine(actor=Depends(user), db=Depends(connection)):
+        rows = db.execute(
+            "SELECT * FROM bookings WHERE user_id=? ORDER BY created DESC",
+            (actor["id"],),
+        )
+        return [
+            dict(receipt(row), event=show(find(db, row["event_id"]))) for row in rows
+        ]
+
+    @app.post("/api/bookings/{id}/cancel")
+    def cancel(id: int, actor=Depends(user), db=Depends(connection)):
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM bookings WHERE id=?", (id,)).fetchone()
+            if not row:
+                raise HTTPException(404, "Booking not found")
+            if row["user_id"] != actor["id"]:
+                raise HTTPException(403, "Only the buyer can cancel")
+            if row["status"] != "confirmed":
+                raise HTTPException(409, "Already cancelled")
+            available(db, row["event_id"])
+            db.execute("UPDATE bookings SET status='cancelled' WHERE id=?", (id,))
+            db.execute(
+                "UPDATE events SET seats=seats+? WHERE id=?",
+                (row["tickets"], row["event_id"]),
+            )
+            return dict(receipt(row), status="cancelled")
